@@ -32,9 +32,15 @@ let cachedConfig: FirebaseAppletConfig | null = null;
 export function getFirebaseAppletConfig(): FirebaseAppletConfig {
   if (cachedConfig) return cachedConfig;
   const parsed = firebaseAppletConfig as Partial<FirebaseAppletConfig>;
-  const projectId = (parsed.projectId || '').trim();
+  const projectId = (
+    process.env.FIREBASE_PROJECT_ID ||
+    parsed.projectId ||
+    ''
+  ).trim();
   const firestoreDatabaseId = (
-    parsed.firestoreDatabaseId || '(default)'
+    process.env.FIREBASE_DATABASE_ID ||
+    parsed.firestoreDatabaseId ||
+    '(default)'
   ).trim();
 
   if (!projectId || projectId === 'remixed-project-id') {

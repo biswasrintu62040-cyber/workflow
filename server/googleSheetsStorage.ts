@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+
 export const SHEETS_WORKSHEETS = [
   'Users',
   'Conversations',
@@ -93,6 +95,27 @@ const WORKSHEET_HEADERS: Record<SheetWorksheetName, string[]> = {
   ],
 };
 
+function cleanSecret(val: string | undefined): string {
+  if (!val) return '';
+  let s = val.trim();
+  if (
+    (s.startsWith('"') && s.endsWith('"')) ||
+    (s.startsWith("'") && s.endsWith("'"))
+  ) {
+    s = s.slice(1, -1).trim();
+  }
+  return s;
+}
+
+function base64UrlEncode(input: Buffer | string): string {
+  const buf = typeof input === 'string' ? Buffer.from(input, 'utf8') : input;
+  return buf
+    .toString('base64')
+    .replace(/=/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+}
+
 function quoteSheetRange(sheetName: SheetWorksheetName, cellRange: string): string {
   return `'${sheetName.replace(/'/g, "''")}'!${cellRange}`;
 }
@@ -174,6 +197,8 @@ interface UserRowIndexMap {
  * Organizes all data across 8 indexed worksheets with strict userId isolation.
  */
 class GoogleSheetsStorageEngine {
+  private serviceAccessToken: string | null = null;
+  private serviceTokenExpiresAtMs = 0;
   private initializedSpreadsheets = new Set<string>();
   private lastInitError: string | null = null;
 
@@ -181,24 +206,98 @@ class GoogleSheetsStorageEngine {
   private rowLookupCache = new Map<string, UserRowIndexMap>();
   private readonly ROW_CACHE_TTL_MS = 60_000;
 
+  private getServiceAccountConfig() {
+    const spreadsheetId = cleanSecret(process.env.GOOGLE_SHEETS_SPREADSHEET_ID);
+    const clientEmail = cleanSecret(process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL);
+    const rawKey = cleanSecret(process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY);
+    const privateKey = rawKey.replace(/\\n/g, '\n');
+    return { spreadsheetId, clientEmail, privateKey };
+  }
+
   public isServiceAccountConfigured(): boolean {
-    return false;
+    const { spreadsheetId, clientEmail, privateKey } =
+      this.getServiceAccountConfig();
+    return Boolean(spreadsheetId && clientEmail && privateKey);
+  }
+
+  private async getServiceAccessToken(): Promise<string | null> {
+    const { clientEmail, privateKey } = this.getServiceAccountConfig();
+    if (!clientEmail || !privateKey) return null;
+
+    if (
+      this.serviceAccessToken &&
+      Date.now() < this.serviceTokenExpiresAtMs - 60_000
+    ) {
+      return this.serviceAccessToken;
+    }
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const header = base64UrlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+    const payload = base64UrlEncode(
+      JSON.stringify({
+        iss: clientEmail,
+        scope: 'https://www.googleapis.com/auth/spreadsheets',
+        aud: 'https://oauth2.googleapis.com/token',
+        exp: nowSec + 3600,
+        iat: nowSec,
+      })
+    );
+    const signingInput = `${header}.${payload}`;
+    const signer = crypto.createSign('RSA-SHA256');
+    signer.update(signingInput);
+    signer.end();
+    const signature = base64UrlEncode(signer.sign(privateKey));
+    const assertion = `${signingInput}.${signature}`;
+
+    const resp = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion,
+      }),
+    });
+
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => '');
+      throw new Error(
+        `Google Sheets service account auth failed (${resp.status}): ${errText.slice(0, 140)}`
+      );
+    }
+
+    const json = (await resp.json()) as {
+      access_token?: string;
+      expires_in?: number;
+    };
+    if (!json.access_token) {
+      throw new Error('Google OAuth token response did not include access_token.');
+    }
+
+    this.serviceAccessToken = json.access_token;
+    this.serviceTokenExpiresAtMs =
+      Date.now() + (typeof json.expires_in === 'number' ? json.expires_in : 3600) * 1000;
+    return this.serviceAccessToken;
   }
 
   public getSafeStatus(userSheetId?: string | null) {
+    const serviceConfigured = this.isServiceAccountConfigured();
     const userSheetConnected = Boolean(userSheetId && userSheetId.trim().length > 0);
+    const connected = serviceConfigured || userSheetConnected;
 
     return {
-      configured: userSheetConnected,
+      configured: connected,
       oauthReady: true,
+      serviceAccountConfigured: serviceConfigured,
       userSheetConnected,
-      mode: userSheetConnected
+      mode: connected
         ? ('google_sheets_and_firestore' as const)
         : ('firestore_indexed_ready_for_sheets' as const),
       worksheets: [...SHEETS_WORKSHEETS],
-      initialized: userSheetConnected && !this.lastInitError,
+      initialized: connected && !this.lastInitError,
       note: userSheetConnected
         ? 'Connected to your private 8-tab Google Sheets database + Firestore indexed memory.'
+        : serviceConfigured
+        ? 'Connected to central 8-tab Google Sheets Service Account storage + Firestore indexed memory.'
         : 'Google Sheets OAuth is enabled. Connect your Google Sheet in one click inside Settings to auto-create and sync all 8 indexed tabs.',
     };
   }
@@ -212,6 +311,15 @@ class GoogleSheetsStorageEngine {
         token: userAuth.accessToken,
       };
     }
+
+    if (this.isServiceAccountConfigured()) {
+      const { spreadsheetId } = this.getServiceAccountConfig();
+      const token = await this.getServiceAccessToken();
+      if (spreadsheetId && token) {
+        return { spreadsheetId, token };
+      }
+    }
+
     return null;
   }
 

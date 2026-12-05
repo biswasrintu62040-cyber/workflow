@@ -1,6 +1,14 @@
 import { useState } from 'react';
-import { BookmarkCheck, Clock, Search, ShieldCheck } from 'lucide-react';
-import { signInWithGoogle } from '../firebase';
+import {
+  BookmarkCheck,
+  Check,
+  Clock,
+  Copy,
+  ExternalLink,
+  Search,
+  ShieldCheck,
+} from 'lucide-react';
+import { FIREBASE_PROJECT_ID, signInWithGoogle } from '../firebase';
 import {
   clearFreshLoginPending,
   clearLoginSessionMarker,
@@ -10,6 +18,11 @@ import {
 interface AuthGateProps {
   deniedMessage?: string | null;
   onClearDeniedMessage?: () => void;
+}
+
+function isUnauthorizedDomainError(error: unknown): boolean {
+  const raw = error instanceof Error ? error.message : String(error ?? '');
+  return raw.toLowerCase().includes('auth/unauthorized-domain');
 }
 
 function formatGoogleSignInError(error: unknown): string {
@@ -33,12 +46,31 @@ export function AuthGate({
 }: AuthGateProps) {
   const [signingIn, setSigningIn] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [unauthorizedDomain, setUnauthorizedDomain] = useState(false);
+  const [copiedDomain, setCopiedDomain] = useState(false);
 
   const visibleError = errorMsg || deniedMessage || null;
+  const currentHost =
+    typeof window !== 'undefined' ? window.location.hostname : '';
+  const firebaseAuthSettingsUrl = `https://console.firebase.google.com/project/${encodeURIComponent(
+    FIREBASE_PROJECT_ID
+  )}/authentication/settings`;
+
+  const handleCopyDomain = async () => {
+    if (!currentHost) return;
+    try {
+      await navigator.clipboard.writeText(currentHost);
+      setCopiedDomain(true);
+      setTimeout(() => setCopiedDomain(false), 2000);
+    } catch {
+      // Ignore clipboard failure in restricted browsers
+    }
+  };
 
   const handleGoogleSignIn = async () => {
     setSigningIn(true);
     setErrorMsg(null);
+    setUnauthorizedDomain(false);
     onClearDeniedMessage?.();
     markFreshLoginPending();
     try {
@@ -46,6 +78,7 @@ export function AuthGate({
       clearLoginSessionMarker(user.uid);
     } catch (error) {
       clearFreshLoginPending();
+      setUnauthorizedDomain(isUnauthorizedDomainError(error));
       setErrorMsg(formatGoogleSignInError(error));
     } finally {
       setSigningIn(false);
@@ -116,9 +149,42 @@ export function AuthGate({
           {visibleError && (
             <div
               role="alert"
-              className="p-3.5 rounded-lg border border-red-200 bg-red-50 text-xs text-red-700 leading-relaxed"
+              className="p-3.5 rounded-lg border border-red-200 bg-red-50 text-xs text-red-700 leading-relaxed space-y-2.5"
             >
-              {visibleError}
+              <p>{visibleError}</p>
+              {unauthorizedDomain && currentHost && (
+                <div className="pt-2 border-t border-red-200/80 flex flex-wrap items-center gap-2">
+                  <code className="px-2 py-1 rounded bg-white border border-red-200 text-slate-800 font-mono text-[11px] select-all">
+                    {currentHost}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={handleCopyDomain}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-red-100/60 border border-red-200 text-red-800 font-medium text-[11px] transition-colors cursor-pointer"
+                  >
+                    {copiedDomain ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy domain</span>
+                      </>
+                    )}
+                  </button>
+                  <a
+                    href={firebaseAuthSettingsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white font-medium text-[11px] transition-colors"
+                  >
+                    <span>Open Firebase Auth Settings</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              )}
             </div>
           )}
         </div>
