@@ -1,0 +1,6 @@
+{
+  "name": "WorkFlow Studio",
+  "description": "Clean white work and client management workspace with IST scheduling, newest-first member tracking, and YouTube-style fuzzy keyword search.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

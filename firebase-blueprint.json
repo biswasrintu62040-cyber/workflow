@@ -1,0 +1,954 @@
+{
+  "entities": {
+    "Client": {
+      "title": "Client",
+      "description": "A saved client or member record with contact details, IST schedule, and searchable keywords.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID of the owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Full name of the client or member."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Bio, caption, or notes for the client."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30,
+          "description": "Contact phone or reference number."
+        },
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 10,
+          "maxLength": 40,
+          "description": "ISO-8601 UTC timestamp corresponding to the selected IST (Asia/Kolkata) schedule."
+        },
+        "keywords": {
+          "type": "array",
+          "description": "Bounded array of up to 15 searchable keyword strings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated creation timestamp used for newest-first descending order."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated last updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "bio",
+        "phone",
+        "scheduledAt",
+        "keywords",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WebsiteClient": {
+      "title": "WebsiteClient",
+      "description": "A Website Development client record containing name, phone number, Gmail, and bio.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID of the owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Client name."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30,
+          "description": "Client phone number."
+        },
+        "gmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Client Gmail address."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Client bio or project details."
+        },
+        "dealFinal": {
+          "type": "boolean",
+          "description": "Whether the deal is finalized (Deal Final vs Deal Not Final)."
+        },
+        "paymentPending": {
+          "type": "boolean",
+          "description": "True when the deal is finalized (dealFinal == true) but payment is still pending."
+        },
+        "price": {
+          "type": "number",
+          "description": "Order pricing amount in INR for this Website Development client."
+        },
+        "dealFinalizedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated timestamp when Deal Final was toggled on, or null when not final."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "phone",
+        "gmail",
+        "bio",
+        "dealFinal",
+        "price",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ManagementClient": {
+      "title": "ManagementClient",
+      "description": "A Management Development client record containing name, phone number, Gmail, pricing, bio, and deal status.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID of the owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Client name."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30,
+          "description": "Client phone number."
+        },
+        "gmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Client Gmail address."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Client bio or project details."
+        },
+        "dealFinal": {
+          "type": "boolean",
+          "description": "Whether the deal is finalized (Deal Final vs Deal Not Final)."
+        },
+        "paymentPending": {
+          "type": "boolean",
+          "description": "True when the deal is finalized (dealFinal == true) but payment is still pending."
+        },
+        "price": {
+          "type": "number",
+          "description": "Order pricing amount in INR for this Management Development client."
+        },
+        "dealFinalizedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated timestamp when Deal Final was toggled on, or null when not final."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "phone",
+        "gmail",
+        "bio",
+        "dealFinal",
+        "price",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MetaAdClient": {
+      "title": "MetaAdClient",
+      "description": "A Meta Ad Development client record containing optional contact info, hidden pricing, deal status, custom run days, and fixed end timestamp.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID of the owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Client name."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30,
+          "description": "Client phone number."
+        },
+        "gmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Client Gmail address."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Client bio or ad campaign notes."
+        },
+        "dealFinal": {
+          "type": "boolean",
+          "description": "Whether the deal is finalized (Deal Final vs Deal Not Final)."
+        },
+        "paymentPending": {
+          "type": "boolean",
+          "description": "True when the deal is finalized (dealFinal == true) but payment is still pending."
+        },
+        "price": {
+          "type": "number",
+          "description": "Order pricing amount in INR for this Meta Ad campaign."
+        },
+        "adDurationDays": {
+          "type": "number",
+          "description": "Booked Meta Ad run duration in days (1 to 365)."
+        },
+        "adEndsAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 10,
+          "maxLength": 40,
+          "description": "Fixed ISO-8601 UTC timestamp when the Meta Ad run expires."
+        },
+        "dealFinalizedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated timestamp when Deal Final was toggled on, or null when not final."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "phone",
+        "gmail",
+        "bio",
+        "dealFinal",
+        "price",
+        "adDurationDays",
+        "adEndsAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentProfile": {
+      "title": "AgentProfile",
+      "description": "User-scoped Smartest Agent custom instructions, language, chat style, and voice preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customPrompt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["auto", "en", "hi", "hinglish", "bn", "mr", "ta", "te", "gu"]
+        },
+        "responseStyle": {
+          "type": "string",
+          "enum": ["concise", "balanced", "detailed", "step_by_step"]
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["professional", "friendly", "formal", "direct"]
+        },
+        "voiceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "autoSaveVoiceTranscript": {
+          "type": "boolean"
+        },
+        "googleSheetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "customPrompt",
+        "preferredLanguage",
+        "responseStyle",
+        "tone",
+        "voiceName",
+        "autoSaveVoiceTranscript",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentProject": {
+      "title": "AgentProject",
+      "description": "Private user project folder for organizing related Smartest Agent conversations.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "instructions": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "description",
+        "instructions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentConversation": {
+      "title": "AgentConversation",
+      "description": "Private-by-default Smartest Agent conversation owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["private", "public"]
+        },
+        "shareId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "projectId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["chat", "voice"]
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 220
+        },
+        "messageCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "visibility",
+        "shareId",
+        "projectId",
+        "mode",
+        "lastMessagePreview",
+        "messageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentMessage": {
+      "title": "AgentMessage",
+      "description": "Individual message inside a user-owned Smartest Agent conversation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["chat", "voice"]
+        },
+        "sources": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "conversationId",
+        "role",
+        "content",
+        "mode",
+        "sources",
+        "createdAt"
+      ]
+    },
+    "PublicChat": {
+      "title": "PublicChat",
+      "description": "Explicitly published snapshot of a single shared Smartest Agent conversation visible to authenticated company members.",
+      "type": "object",
+      "properties": {
+        "shareId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "messages": {
+          "type": "array"
+        },
+        "messageCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "shareId",
+        "ownerId",
+        "ownerLabel",
+        "conversationId",
+        "title",
+        "visibility",
+        "messages",
+        "messageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CompanyIndexEntry": {
+      "title": "CompanyIndexEntry",
+      "description": "Centralized searchable index record derived from Dashboard and Work modules for fast token-optimized retrieval.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["details", "website", "management", "meta_ad"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140
+        },
+        "searchableText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2500
+        },
+        "statusLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "amount": {
+          "type": "number"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "timestampMs": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "sourceId",
+        "sourceType",
+        "title",
+        "searchableText",
+        "statusLabel",
+        "amount",
+        "phone",
+        "timestampMs",
+        "updatedAt"
+      ]
+    },
+    "AgentMemory": {
+      "title": "AgentMemory",
+      "description": "User-isolated long-term memory summary, extracted preferences, language preference, and keywords for token-optimized retrieval.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "conversationId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["user", "conversation"]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1200
+        },
+        "facts": {
+          "type": "array"
+        },
+        "keywords": {
+          "type": "array"
+        },
+        "detectedLanguage": {
+          "type": "string",
+          "enum": ["auto", "en", "hi", "hinglish", "bn", "mr", "ta", "te", "gu"]
+        },
+        "messageCountCovered": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "conversationId",
+        "scope",
+        "summary",
+        "facts",
+        "keywords",
+        "detectedLanguage",
+        "messageCountCovered",
+        "updatedAt"
+      ]
+    },
+    "AgentConversationIndex": {
+      "title": "AgentConversationIndex",
+      "description": "Structured per-user conversation lookup index storing title, language, project link, summary preview, and keywords.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "projectId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "language": {
+          "type": "string",
+          "enum": ["auto", "en", "hi", "hinglish", "bn", "mr", "ta", "te", "gu"]
+        },
+        "keywords": {
+          "type": "array"
+        },
+        "summaryPreview": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 350
+        },
+        "messageCount": {
+          "type": "number"
+        },
+        "lastMessageAtMs": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "conversationId",
+        "title",
+        "projectId",
+        "language",
+        "keywords",
+        "summaryPreview",
+        "messageCount",
+        "lastMessageAtMs",
+        "updatedAt"
+      ]
+    },
+    "AppAccessControl": {
+      "title": "AppAccessControl",
+      "description": "Global workspace login gate controlled strictly by the two designated Admin accounts.",
+      "type": "object",
+      "properties": {
+        "stopApproaching": {
+          "type": "boolean",
+          "description": "When true, new or removed Gmail accounts cannot log in while existing approved users remain active."
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "stopApproaching",
+        "updatedByEmail",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceUser": {
+      "title": "WorkspaceUser",
+      "description": "Registered Gmail user entry tracked in the Admin Panel with login status and block/leave controls.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "member"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["approved", "blocked", "removed"]
+        },
+        "loginStatus": {
+          "type": "string",
+          "enum": ["first_login", "logged_in", "blocked", "removed"]
+        },
+        "loginCount": {
+          "type": "number"
+        },
+        "firstLoginAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "role",
+        "status",
+        "loginStatus",
+        "loginCount",
+        "firstLoginAt",
+        "lastLoginAt",
+        "updatedAt",
+        "updatedByEmail"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/clients/{clientId}": {
+      "schema": {
+        "$ref": "#/entities/Client"
+      },
+      "description": "User-scoped collection of saved client records, ordered newest-first."
+    },
+    "/users/{userId}/websiteClients/{clientId}": {
+      "schema": {
+        "$ref": "#/entities/WebsiteClient"
+      },
+      "description": "User-scoped collection of Website Development client records."
+    },
+    "/users/{userId}/managementClients/{clientId}": {
+      "schema": {
+        "$ref": "#/entities/ManagementClient"
+      },
+      "description": "User-scoped collection of Management Development client records."
+    },
+    "/users/{userId}/metaAdClients/{clientId}": {
+      "schema": {
+        "$ref": "#/entities/MetaAdClient"
+      },
+      "description": "User-scoped collection of Meta Ad Development client records with custom campaign days and fixed end timestamps."
+    },
+    "/users/{userId}/agentProfile/{profileId}": {
+      "schema": {
+        "$ref": "#/entities/AgentProfile"
+      },
+      "description": "User-scoped Smartest Agent customization and preferences document."
+    },
+    "/users/{userId}/agentProjects/{projectId}": {
+      "schema": {
+        "$ref": "#/entities/AgentProject"
+      },
+      "description": "User-scoped private project folders for organizing related chats."
+    },
+    "/users/{userId}/agentConversations/{conversationId}": {
+      "schema": {
+        "$ref": "#/entities/AgentConversation"
+      },
+      "description": "User-scoped private-by-default Smartest Agent conversations."
+    },
+    "/users/{userId}/agentConversations/{conversationId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/AgentMessage"
+      },
+      "description": "Immutable chat and voice messages belonging to a user-owned conversation."
+    },
+    "/publicChats/{shareId}": {
+      "schema": {
+        "$ref": "#/entities/PublicChat"
+      },
+      "description": "Explicitly published single-conversation snapshots accessible to verified authenticated company members."
+    },
+    "/users/{userId}/companyIndex/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/CompanyIndexEntry"
+      },
+      "description": "User-scoped searchable company index synchronized incrementally from Dashboard and Work modules."
+    },
+    "/users/{userId}/agentMemory/{memoryId}": {
+      "schema": {
+        "$ref": "#/entities/AgentMemory"
+      },
+      "description": "User-isolated private memory summaries, facts, and detected language preferences."
+    },
+    "/users/{userId}/agentConversationIndex/{conversationId}": {
+      "schema": {
+        "$ref": "#/entities/AgentConversationIndex"
+      },
+      "description": "User-isolated structured conversation index for fast selective retrieval without scanning all messages."
+    },
+    "/appConfig/{configId}": {
+      "schema": {
+        "$ref": "#/entities/AppAccessControl"
+      },
+      "description": "Global access control document (accessControl) storing the Admin-controlled Stop Approaching lock state."
+    },
+    "/workspaceUsers/{userId}": {
+      "schema": {
+        "$ref": "#/entities/WorkspaceUser"
+      },
+      "description": "Registered Gmail users tracked by Admins with login status and block/leave access states."
+    }
+  }
+}

@@ -1,0 +1,1290 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdminEmail(email) {
+      return email is string &&
+        email.lower() in ['biswasrintu62040@gmail.com', 'arise3ra@gmail.com'];
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        ('email' in request.auth.token) &&
+        isAdminEmail(request.auth.token.email);
+    }
+
+    function isStopApproachingOn() {
+      return exists(/databases/$(database)/documents/appConfig/accessControl) &&
+        get(/databases/$(database)/documents/appConfig/accessControl).data.stopApproaching == true;
+    }
+
+    function isValidClient(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'bio',
+          'phone',
+          'scheduledAt',
+          'keywords',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'bio',
+          'phone',
+          'scheduledAt',
+          'keywords',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId.size() > 0 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.name is string &&
+        data.name.size() <= 120 &&
+        data.bio is string &&
+        data.bio.size() <= 1000 &&
+        data.phone is string &&
+        data.phone.size() <= 30 &&
+        (data.name.size() > 0 || data.phone.size() > 0 || data.bio.size() > 0 || data.keywords.size() > 0) &&
+        data.scheduledAt is string &&
+        data.scheduledAt.size() >= 10 &&
+        data.scheduledAt.size() <= 40 &&
+        data.keywords is list &&
+        data.keywords.size() <= 15 &&
+        (
+          data.keywords.size() == 0 ||
+          (data.keywords[0] is string && data.keywords[0].size() >= 1 && data.keywords[0].size() <= 40)
+        ) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWebsiteClient(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'phone',
+          'gmail',
+          'bio',
+          'dealFinal',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'phone',
+          'gmail',
+          'bio',
+          'dealFinal',
+          'paymentPending',
+          'price',
+          'dealFinalizedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId.size() > 0 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.name is string &&
+        data.name.size() <= 120 &&
+        data.phone is string &&
+        data.phone.size() <= 30 &&
+        data.gmail is string &&
+        data.gmail.size() <= 160 &&
+        data.bio is string &&
+        data.bio.size() <= 1000 &&
+        data.dealFinal is bool &&
+        (!('paymentPending' in data) || (data.paymentPending is bool && (data.dealFinal == true || data.paymentPending == false))) &&
+        (!('price' in data) || (data.price is number && data.price >= 0 && data.price <= 1000000000)) &&
+        (data.name.size() > 0 || data.phone.size() > 0 || data.gmail.size() > 0 || data.bio.size() > 0 || ('price' in data && data.price > 0)) &&
+        (!('dealFinalizedAt' in data) || data.dealFinalizedAt == null || data.dealFinalizedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMetaAdClient(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'phone',
+          'gmail',
+          'bio',
+          'dealFinal',
+          'price',
+          'adDurationDays',
+          'adEndsAt',
+          'dealFinalizedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'phone',
+          'gmail',
+          'bio',
+          'dealFinal',
+          'paymentPending',
+          'price',
+          'adDurationDays',
+          'adEndsAt',
+          'dealFinalizedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId.size() > 0 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.name is string &&
+        data.name.size() <= 120 &&
+        data.phone is string &&
+        data.phone.size() <= 30 &&
+        data.gmail is string &&
+        data.gmail.size() <= 160 &&
+        data.bio is string &&
+        data.bio.size() <= 1000 &&
+        data.dealFinal is bool &&
+        (!('paymentPending' in data) || (data.paymentPending is bool && (data.dealFinal == true || data.paymentPending == false))) &&
+        data.price is number &&
+        data.price >= 0 &&
+        data.price <= 1000000000 &&
+        data.adDurationDays is number &&
+        data.adDurationDays >= 1 &&
+        data.adDurationDays <= 365 &&
+        data.adEndsAt is string &&
+        data.adEndsAt.size() >= 10 &&
+        data.adEndsAt.size() <= 40 &&
+        (data.name.size() > 0 || data.phone.size() > 0 || data.gmail.size() > 0 || data.bio.size() > 0 || data.price > 0) &&
+        (data.dealFinalizedAt == null || data.dealFinalizedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/clients/{clientId} {
+      allow get: if isValidId(userId) && isValidId(clientId) && isOwner(userId);
+
+      allow list: if isValidId(userId) &&
+        isOwner(userId) &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId) &&
+        isValidId(clientId) &&
+        isOwner(userId) &&
+        isValidClient(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isValidId(clientId) &&
+        isOwner(userId) &&
+        isValidClient(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'bio',
+          'phone',
+          'scheduledAt',
+          'keywords',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isValidId(clientId) && isOwner(userId);
+    }
+
+    match /users/{userId}/websiteClients/{clientId} {
+      allow get: if isValidId(userId) && isValidId(clientId) && isOwner(userId);
+
+      allow list: if isValidId(userId) &&
+        isOwner(userId) &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId) &&
+        isValidId(clientId) &&
+        isOwner(userId) &&
+        isValidWebsiteClient(incoming(), userId) &&
+        incoming().keys().hasAll(['price', 'dealFinalizedAt']) &&
+        (incoming().dealFinal ? incoming().dealFinalizedAt == request.time : incoming().dealFinalizedAt == null) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isValidId(clientId) &&
+        isOwner(userId) &&
+        isValidWebsiteClient(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'phone',
+              'gmail',
+              'bio',
+              'price',
+              'dealFinal',
+              'paymentPending',
+              'dealFinalizedAt',
+              'updatedAt'
+            ]) &&
+            (
+              incoming().dealFinal == false
+                ? (!('dealFinalizedAt' in incoming()) || incoming().dealFinalizedAt == null)
+                : (
+                    existing().dealFinal == false
+                      ? incoming().dealFinalizedAt == request.time
+                      : (
+                          (!('dealFinalizedAt' in existing()) && incoming().dealFinalizedAt == request.time) ||
+                          ('dealFinalizedAt' in existing() && (incoming().dealFinalizedAt == existing().dealFinalizedAt || incoming().dealFinalizedAt == request.time))
+                        )
+                  )
+            )
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'dealFinal',
+              'paymentPending',
+              'dealFinalizedAt',
+              'updatedAt'
+            ]) &&
+            (
+              incoming().dealFinal == false
+                ? incoming().dealFinalizedAt == null
+                : (
+                    existing().dealFinal == false
+                      ? incoming().dealFinalizedAt == request.time
+                      : (
+                          (!('dealFinalizedAt' in existing()) && incoming().dealFinalizedAt == request.time) ||
+                          ('dealFinalizedAt' in existing() && (incoming().dealFinalizedAt == existing().dealFinalizedAt || incoming().dealFinalizedAt == request.time))
+                        )
+                  )
+            )
+          )
+        );
+
+      allow delete: if isValidId(userId) && isValidId(clientId) && isOwner(userId);
+    }
+
+    match /users/{userId}/managementClients/{clientId} {
+      allow get: if isValidId(userId) && isValidId(clientId) && isOwner(userId);
+
+      allow list: if isValidId(userId) &&
+        isOwner(userId) &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId) &&
+        isValidId(clientId) &&
+        isOwner(userId) &&
+        isValidWebsiteClient(incoming(), userId) &&
+        incoming().keys().hasAll(['price', 'dealFinalizedAt']) &&
+        (incoming().dealFinal ? incoming().dealFinalizedAt == request.time : incoming().dealFinalizedAt == null) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isValidId(clientId) &&
+        isOwner(userId) &&
+        isValidWebsiteClient(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'phone',
+              'gmail',
+              'bio',
+              'price',
+              'dealFinal',
+              'paymentPending',
+              'dealFinalizedAt',
+              'updatedAt'
+            ]) &&
+            (
+              incoming().dealFinal == false
+                ? (!('dealFinalizedAt' in incoming()) || incoming().dealFinalizedAt == null)
+                : (
+                    existing().dealFinal == false
+                      ? incoming().dealFinalizedAt == request.time
+                      : (
+                          (!('dealFinalizedAt' in existing()) && incoming().dealFinalizedAt == request.time) ||
+                          ('dealFinalizedAt' in existing() && (incoming().dealFinalizedAt == existing().dealFinalizedAt || incoming().dealFinalizedAt == request.time))
+                        )
+                  )
+            )
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'dealFinal',
+              'paymentPending',
+              'dealFinalizedAt',
+              'updatedAt'
+            ]) &&
+            (
+              incoming().dealFinal == false
+                ? incoming().dealFinalizedAt == null
+                : (
+                    existing().dealFinal == false
+                      ? incoming().dealFinalizedAt == request.time
+                      : (
+                          (!('dealFinalizedAt' in existing()) && incoming().dealFinalizedAt == request.time) ||
+                          ('dealFinalizedAt' in existing() && (incoming().dealFinalizedAt == existing().dealFinalizedAt || incoming().dealFinalizedAt == request.time))
+                        )
+                  )
+            )
+          )
+        );
+
+      allow delete: if isValidId(userId) && isValidId(clientId) && isOwner(userId);
+    }
+
+    match /users/{userId}/metaAdClients/{clientId} {
+      allow get: if isValidId(userId) && isValidId(clientId) && isOwner(userId);
+
+      allow list: if isValidId(userId) &&
+        isOwner(userId) &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId) &&
+        isValidId(clientId) &&
+        isOwner(userId) &&
+        isValidMetaAdClient(incoming(), userId) &&
+        (incoming().dealFinal ? incoming().dealFinalizedAt == request.time : incoming().dealFinalizedAt == null) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isValidId(clientId) &&
+        isOwner(userId) &&
+        isValidMetaAdClient(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'phone',
+              'gmail',
+              'bio',
+              'price',
+              'adDurationDays',
+              'adEndsAt',
+              'dealFinal',
+              'paymentPending',
+              'dealFinalizedAt',
+              'updatedAt'
+            ]) &&
+            (
+              incoming().dealFinal == false
+                ? incoming().dealFinalizedAt == null
+                : (
+                    existing().dealFinal == false
+                      ? incoming().dealFinalizedAt == request.time
+                      : (incoming().dealFinalizedAt == existing().dealFinalizedAt || incoming().dealFinalizedAt == request.time)
+                  )
+            )
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'dealFinal',
+              'paymentPending',
+              'dealFinalizedAt',
+              'updatedAt'
+            ]) &&
+            (
+              incoming().dealFinal == false
+                ? incoming().dealFinalizedAt == null
+                : (
+                    existing().dealFinal == false
+                      ? incoming().dealFinalizedAt == request.time
+                      : (incoming().dealFinalizedAt == existing().dealFinalizedAt || incoming().dealFinalizedAt == request.time)
+                  )
+            )
+          )
+        );
+
+      allow delete: if isValidId(userId) && isValidId(clientId) && isOwner(userId);
+    }
+
+    function isValidAgentProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'customPrompt',
+          'preferredLanguage',
+          'responseStyle',
+          'tone',
+          'voiceName',
+          'autoSaveVoiceTranscript',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'customPrompt',
+          'preferredLanguage',
+          'responseStyle',
+          'tone',
+          'voiceName',
+          'autoSaveVoiceTranscript',
+          'googleSheetId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        data.customPrompt is string &&
+        data.customPrompt.size() <= 2000 &&
+        data.preferredLanguage is string &&
+        data.preferredLanguage in ['auto', 'en', 'hi', 'hinglish', 'bn', 'mr', 'ta', 'te', 'gu'] &&
+        data.responseStyle is string &&
+        data.responseStyle in ['concise', 'balanced', 'detailed', 'step_by_step'] &&
+        data.tone is string &&
+        data.tone in ['professional', 'friendly', 'formal', 'direct'] &&
+        data.voiceName is string &&
+        data.voiceName.size() >= 1 &&
+        data.voiceName.size() <= 40 &&
+        data.autoSaveVoiceTranscript is bool &&
+        (!('googleSheetId' in data) || data.googleSheetId == null || (data.googleSheetId is string && isValidId(data.googleSheetId))) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAgentProject(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'description',
+          'instructions',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'description',
+          'instructions',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 80 &&
+        data.description is string &&
+        data.description.size() <= 300 &&
+        data.instructions is string &&
+        data.instructions.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAgentConversation(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'visibility',
+          'shareId',
+          'projectId',
+          'mode',
+          'lastMessagePreview',
+          'messageCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'visibility',
+          'shareId',
+          'projectId',
+          'mode',
+          'lastMessagePreview',
+          'messageCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        data.visibility is string &&
+        data.visibility in ['private', 'public'] &&
+        (data.shareId == null || (data.shareId is string && isValidId(data.shareId))) &&
+        (data.visibility == 'private' ? data.shareId == null : data.shareId is string) &&
+        (data.projectId == null || (data.projectId is string && isValidId(data.projectId))) &&
+        data.mode is string &&
+        data.mode in ['chat', 'voice'] &&
+        data.lastMessagePreview is string &&
+        data.lastMessagePreview.size() <= 220 &&
+        data.messageCount is number &&
+        data.messageCount >= 0 &&
+        data.messageCount <= 5000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAgentMessage(data, userId, conversationId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'conversationId',
+          'role',
+          'content',
+          'mode',
+          'sources',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'conversationId',
+          'role',
+          'content',
+          'mode',
+          'sources',
+          'createdAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        data.conversationId is string &&
+        data.conversationId == conversationId &&
+        isValidId(data.conversationId) &&
+        data.role is string &&
+        data.role in ['user', 'assistant'] &&
+        data.content is string &&
+        data.content.size() >= 1 &&
+        data.content.size() <= 20000 &&
+        data.mode is string &&
+        data.mode in ['chat', 'voice'] &&
+        data.sources is list &&
+        data.sources.size() <= 8 &&
+        (
+          data.sources.size() == 0 ||
+          (data.sources[0] is string && data.sources[0].size() <= 160)
+        ) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPublicChat(data, shareId) {
+      return data.keys().hasAll([
+          'shareId',
+          'ownerId',
+          'ownerLabel',
+          'conversationId',
+          'title',
+          'visibility',
+          'messages',
+          'messageCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'shareId',
+          'ownerId',
+          'ownerLabel',
+          'conversationId',
+          'title',
+          'visibility',
+          'messages',
+          'messageCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.shareId is string &&
+        data.shareId == shareId &&
+        isValidId(data.shareId) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        data.ownerLabel is string &&
+        data.ownerLabel.size() >= 1 &&
+        data.ownerLabel.size() <= 60 &&
+        !data.ownerLabel.matches('.*@.*') &&
+        data.conversationId is string &&
+        isValidId(data.conversationId) &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        data.visibility is string &&
+        data.visibility == 'public' &&
+        data.messages is list &&
+        data.messages.size() >= 1 &&
+        data.messages.size() <= 60 &&
+        data.messages[0] is map &&
+        data.messages[0].keys().hasOnly(['role', 'content', 'createdAtMs']) &&
+        data.messageCount is number &&
+        data.messageCount >= 1 &&
+        data.messageCount <= 60 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCompanyIndexEntry(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'sourceId',
+          'sourceType',
+          'title',
+          'searchableText',
+          'statusLabel',
+          'amount',
+          'phone',
+          'timestampMs',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'sourceId',
+          'sourceType',
+          'title',
+          'searchableText',
+          'statusLabel',
+          'amount',
+          'phone',
+          'timestampMs',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        data.sourceId is string &&
+        isValidId(data.sourceId) &&
+        data.sourceType is string &&
+        data.sourceType in ['details', 'website', 'management', 'meta_ad'] &&
+        data.title is string &&
+        data.title.size() <= 140 &&
+        data.searchableText is string &&
+        data.searchableText.size() >= 1 &&
+        data.searchableText.size() <= 2500 &&
+        data.statusLabel is string &&
+        data.statusLabel.size() <= 60 &&
+        data.amount is number &&
+        data.amount >= 0 &&
+        data.amount <= 1000000000 &&
+        data.phone is string &&
+        data.phone.size() <= 30 &&
+        data.timestampMs is number &&
+        data.timestampMs >= 0 &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/agentProfile/{profileId} {
+      allow get: if isValidId(userId) && profileId == 'settings' && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+        profileId == 'settings' &&
+        isOwner(userId) &&
+        isValidAgentProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        profileId == 'settings' &&
+        isOwner(userId) &&
+        isValidAgentProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'customPrompt',
+          'preferredLanguage',
+          'responseStyle',
+          'tone',
+          'voiceName',
+          'autoSaveVoiceTranscript',
+          'googleSheetId',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && profileId == 'settings' && isOwner(userId);
+    }
+
+    match /users/{userId}/agentProjects/{projectId} {
+      allow get: if isValidId(userId) && isValidId(projectId) && isOwner(userId);
+
+      allow list: if isValidId(userId) &&
+        isOwner(userId) &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId) &&
+        isValidId(projectId) &&
+        isOwner(userId) &&
+        isValidAgentProject(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isValidId(projectId) &&
+        isOwner(userId) &&
+        isValidAgentProject(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'description',
+          'instructions',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isValidId(projectId) && isOwner(userId);
+    }
+
+    match /users/{userId}/agentConversations/{conversationId} {
+      allow get: if isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+
+      allow list: if isValidId(userId) &&
+        isOwner(userId) &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId) &&
+        isValidId(conversationId) &&
+        isOwner(userId) &&
+        isValidAgentConversation(incoming(), userId) &&
+        incoming().visibility == 'private' &&
+        incoming().shareId == null &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().projectId == null ||
+          exists(/databases/$(database)/documents/users/$(userId)/agentProjects/$(incoming().projectId))
+        );
+
+      allow update: if isValidId(userId) &&
+        isValidId(conversationId) &&
+        isOwner(userId) &&
+        isValidAgentConversation(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'projectId',
+              'mode',
+              'lastMessagePreview',
+              'messageCount',
+              'updatedAt'
+            ]) &&
+            (
+              incoming().projectId == null ||
+              exists(/databases/$(database)/documents/users/$(userId)/agentProjects/$(incoming().projectId))
+            )
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'visibility',
+              'shareId',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+
+      match /messages/{messageId} {
+        allow get: if isValidId(userId) &&
+          isValidId(conversationId) &&
+          isValidId(messageId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)/agentConversations/$(conversationId));
+
+        allow list: if isValidId(userId) &&
+          isValidId(conversationId) &&
+          isOwner(userId) &&
+          resource.data.ownerId == request.auth.uid &&
+          resource.data.conversationId == conversationId;
+
+        allow create: if isValidId(userId) &&
+          isValidId(conversationId) &&
+          isValidId(messageId) &&
+          isOwner(userId) &&
+          isValidAgentMessage(incoming(), userId, conversationId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId)/agentConversations/$(conversationId));
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId) &&
+          isValidId(conversationId) &&
+          isValidId(messageId) &&
+          isOwner(userId);
+      }
+    }
+
+    match /publicChats/{shareId} {
+      allow get: if isValidId(shareId) &&
+        isSignedIn() &&
+        resource.data.visibility == 'public';
+
+      allow list: if isSignedIn() &&
+        resource.data.visibility == 'public';
+
+      allow create: if isValidId(shareId) &&
+        isSignedIn() &&
+        isValidPublicChat(incoming(), shareId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)/agentConversations/$(incoming().conversationId));
+
+      allow update: if isValidId(shareId) &&
+        isSignedIn() &&
+        existing().ownerId == request.auth.uid &&
+        isValidPublicChat(incoming(), shareId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().conversationId == existing().conversationId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'messages',
+          'messageCount',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(shareId) &&
+        isSignedIn() &&
+        existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/companyIndex/{entryId} {
+      allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+
+      allow list: if isValidId(userId) &&
+        isOwner(userId) &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId) &&
+        isValidId(entryId) &&
+        isOwner(userId) &&
+        isValidCompanyIndexEntry(incoming(), userId) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isValidId(entryId) &&
+        isOwner(userId) &&
+        isValidCompanyIndexEntry(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().sourceId == existing().sourceId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'sourceType',
+          'title',
+          'searchableText',
+          'statusLabel',
+          'amount',
+          'phone',
+          'timestampMs',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+    }
+
+    function isValidAgentMemory(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'conversationId',
+          'scope',
+          'summary',
+          'facts',
+          'keywords',
+          'detectedLanguage',
+          'messageCountCovered',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'conversationId',
+          'scope',
+          'summary',
+          'facts',
+          'keywords',
+          'detectedLanguage',
+          'messageCountCovered',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        (data.conversationId == null || (data.conversationId is string && isValidId(data.conversationId))) &&
+        data.scope is string &&
+        data.scope in ['user', 'conversation'] &&
+        data.summary is string &&
+        data.summary.size() <= 1200 &&
+        data.facts is list &&
+        data.facts.size() <= 12 &&
+        (
+          data.facts.size() == 0 ||
+          (data.facts[0] is string && data.facts[0].size() <= 220)
+        ) &&
+        data.keywords is list &&
+        data.keywords.size() <= 20 &&
+        (
+          data.keywords.size() == 0 ||
+          (data.keywords[0] is string && data.keywords[0].size() <= 40)
+        ) &&
+        data.detectedLanguage is string &&
+        data.detectedLanguage in ['auto', 'en', 'hi', 'hinglish', 'bn', 'mr', 'ta', 'te', 'gu'] &&
+        data.messageCountCovered is number &&
+        data.messageCountCovered >= 0 &&
+        data.messageCountCovered <= 5000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAgentConversationIndex(data, userId, conversationId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'conversationId',
+          'title',
+          'projectId',
+          'language',
+          'keywords',
+          'summaryPreview',
+          'messageCount',
+          'lastMessageAtMs',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'conversationId',
+          'title',
+          'projectId',
+          'language',
+          'keywords',
+          'summaryPreview',
+          'messageCount',
+          'lastMessageAtMs',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        data.conversationId is string &&
+        data.conversationId == conversationId &&
+        isValidId(data.conversationId) &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        (data.projectId == null || (data.projectId is string && isValidId(data.projectId))) &&
+        data.language is string &&
+        data.language in ['auto', 'en', 'hi', 'hinglish', 'bn', 'mr', 'ta', 'te', 'gu'] &&
+        data.keywords is list &&
+        data.keywords.size() <= 20 &&
+        (
+          data.keywords.size() == 0 ||
+          (data.keywords[0] is string && data.keywords[0].size() <= 40)
+        ) &&
+        data.summaryPreview is string &&
+        data.summaryPreview.size() <= 350 &&
+        data.messageCount is number &&
+        data.messageCount >= 0 &&
+        data.messageCount <= 5000 &&
+        data.lastMessageAtMs is number &&
+        data.lastMessageAtMs >= 0 &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/agentMemory/{memoryId} {
+      allow get: if isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+
+      allow list: if isValidId(userId) &&
+        isOwner(userId) &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId) &&
+        isValidId(memoryId) &&
+        isOwner(userId) &&
+        isValidAgentMemory(incoming(), userId) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isValidId(memoryId) &&
+        isOwner(userId) &&
+        isValidAgentMemory(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().scope == existing().scope &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'conversationId',
+          'summary',
+          'facts',
+          'keywords',
+          'detectedLanguage',
+          'messageCountCovered',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+    }
+
+    match /users/{userId}/agentConversationIndex/{conversationId} {
+      allow get: if isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+
+      allow list: if isValidId(userId) &&
+        isOwner(userId) &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId) &&
+        isValidId(conversationId) &&
+        isOwner(userId) &&
+        isValidAgentConversationIndex(incoming(), userId, conversationId) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isValidId(conversationId) &&
+        isOwner(userId) &&
+        isValidAgentConversationIndex(incoming(), userId, conversationId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().conversationId == existing().conversationId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'projectId',
+          'language',
+          'keywords',
+          'summaryPreview',
+          'messageCount',
+          'lastMessageAtMs',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+    }
+
+    function isValidAccessControl(data) {
+      return data.keys().hasAll([
+          'stopApproaching',
+          'updatedByEmail',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'stopApproaching',
+          'updatedByEmail',
+          'updatedAt'
+        ]) &&
+        data.stopApproaching is bool &&
+        data.updatedByEmail is string &&
+        data.updatedByEmail.size() >= 3 &&
+        data.updatedByEmail.size() <= 160 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceUser(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'role',
+          'status',
+          'loginStatus',
+          'loginCount',
+          'firstLoginAt',
+          'lastLoginAt',
+          'updatedAt',
+          'updatedByEmail'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'role',
+          'status',
+          'loginStatus',
+          'loginCount',
+          'firstLoginAt',
+          'lastLoginAt',
+          'updatedAt',
+          'updatedByEmail'
+        ]) &&
+        data.uid is string &&
+        data.uid == userId &&
+        isValidId(data.uid) &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 160 &&
+        data.displayName is string &&
+        data.displayName.size() <= 120 &&
+        data.photoURL is string &&
+        data.photoURL.size() <= 500 &&
+        data.role is string &&
+        data.role in ['admin', 'member'] &&
+        data.status is string &&
+        data.status in ['approved', 'blocked', 'removed'] &&
+        data.loginStatus is string &&
+        data.loginStatus in ['first_login', 'logged_in', 'blocked', 'removed'] &&
+        data.loginCount is number &&
+        data.loginCount >= 1 &&
+        data.loginCount <= 1000000 &&
+        data.firstLoginAt is timestamp &&
+        data.lastLoginAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedByEmail is string &&
+        data.updatedByEmail.size() <= 160;
+    }
+
+    match /appConfig/{configId} {
+      allow get: if isSignedIn() && configId == 'accessControl';
+      allow list: if false;
+
+      allow create: if configId == 'accessControl' &&
+        isAdmin() &&
+        isValidAccessControl(incoming()) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if configId == 'accessControl' &&
+        isAdmin() &&
+        isValidAccessControl(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'stopApproaching',
+          'updatedByEmail',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    match /workspaceUsers/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      allow list: if isAdmin() && resource.data.role in ['admin', 'member'];
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidWorkspaceUser(incoming(), userId) &&
+        incoming().uid == request.auth.uid &&
+        ('email' in request.auth.token) &&
+        incoming().email.lower() == request.auth.token.email.lower() &&
+        incoming().role == (isAdmin() ? 'admin' : 'member') &&
+        incoming().status == 'approved' &&
+        incoming().loginStatus == 'first_login' &&
+        incoming().loginCount == 1 &&
+        incoming().firstLoginAt == request.time &&
+        incoming().lastLoginAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || !isStopApproachingOn());
+
+      allow update: if isValidId(userId) &&
+        isSignedIn() &&
+        isValidWorkspaceUser(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().firstLoginAt == existing().firstLoginAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().role == existing().role &&
+            (userId != request.auth.uid || incoming().status == 'approved') &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'loginStatus',
+              'updatedByEmail',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            isOwner(userId) &&
+            incoming().role == (isAdmin() ? 'admin' : existing().role) &&
+            incoming().lastLoginAt == request.time &&
+            incoming().loginCount >= existing().loginCount &&
+            incoming().loginCount <= existing().loginCount + 1 &&
+            (
+              (
+                (isAdmin() || !isStopApproachingOn()) &&
+                existing().status == 'approved' &&
+                incoming().status == 'approved' &&
+                incoming().loginStatus in ['first_login', 'logged_in'] &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'displayName',
+                  'photoURL',
+                  'role',
+                  'loginStatus',
+                  'loginCount',
+                  'lastLoginAt',
+                  'updatedAt'
+                ])
+              ) ||
+              (
+                (isAdmin() || (existing().status == 'removed' && !isStopApproachingOn())) &&
+                incoming().status == 'approved' &&
+                incoming().loginStatus == 'logged_in' &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'displayName',
+                  'photoURL',
+                  'role',
+                  'status',
+                  'loginStatus',
+                  'loginCount',
+                  'lastLoginAt',
+                  'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+
+      allow delete: if isValidId(userId) &&
+        isAdmin() &&
+        userId != request.auth.uid;
+    }
+  }
+}
