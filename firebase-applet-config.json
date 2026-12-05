@@ -3,10 +3,10 @@
   "appId": "1:247698943978:web:1073d01321e78900714c93",
   "apiKey": "AIzaSyBmq8n2O7-VIlWWnKWSuHwSwmFpdxQuoLQ",
   "authDomain": "yachty-case-p01dl.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-e75646e1-2954-4cfc-a6c9-27cb0f9a6747",
   "storageBucket": "yachty-case-p01dl.firebasestorage.app",
   "messagingSenderId": "247698943978",
   "measurementId": "",
   "oAuthClientId": "247698943978-7tp1241mbki3tt6bsi0buiv56pscu3k6.apps.googleusercontent.com",
-  "recaptchaSiteKey": "",
-  "firestoreDatabaseId": "ai-studio-e75646e1-2954-4cfc-a6c9-27cb0f9a6747"
+  "recaptchaSiteKey": ""
 }
