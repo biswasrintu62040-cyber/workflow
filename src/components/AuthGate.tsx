@@ -8,7 +8,12 @@ import {
   Search,
   ShieldCheck,
 } from 'lucide-react';
-import { FIREBASE_PROJECT_ID, signInWithGoogle } from '../firebase';
+import {
+  FIREBASE_PROJECT_ID,
+  formatFirebaseAuthError,
+  isUnauthorizedDomainAuthError,
+  signInWithGoogle,
+} from '../firebase';
 import {
   clearFreshLoginPending,
   clearLoginSessionMarker,
@@ -18,26 +23,6 @@ import {
 interface AuthGateProps {
   deniedMessage?: string | null;
   onClearDeniedMessage?: () => void;
-}
-
-function isUnauthorizedDomainError(error: unknown): boolean {
-  const raw = error instanceof Error ? error.message : String(error ?? '');
-  return raw.toLowerCase().includes('auth/unauthorized-domain');
-}
-
-function formatGoogleSignInError(error: unknown): string {
-  const raw = error instanceof Error ? error.message : String(error ?? '');
-  const lower = raw.toLowerCase();
-  if (lower.includes('auth/popup-closed-by-user')) {
-    return 'Sign-in popup was closed. Please click "Sign in with Google" and select your Gmail account.';
-  }
-  if (lower.includes('auth/popup-blocked')) {
-    return 'Browser blocked the Google sign-in popup. Please allow popups for this site and try again.';
-  }
-  if (lower.includes('auth/unauthorized-domain')) {
-    return `This domain (${window.location.hostname}) is not authorized in Firebase Auth yet. Add it in Firebase Console → Authentication → Settings → Authorized domains.`;
-  }
-  return raw || 'Unable to sign in with Google. Please try again.';
 }
 
 export function AuthGate({
@@ -50,6 +35,12 @@ export function AuthGate({
   const [copiedDomain, setCopiedDomain] = useState(false);
 
   const visibleError = errorMsg || deniedMessage || null;
+  const showUnauthorizedHelper =
+    unauthorizedDomain ||
+    Boolean(
+      deniedMessage &&
+        deniedMessage.toLowerCase().includes('not authorized in firebase auth')
+    );
   const currentHost =
     typeof window !== 'undefined' ? window.location.hostname : '';
   const firebaseAuthSettingsUrl = `https://console.firebase.google.com/project/${encodeURIComponent(
@@ -74,12 +65,17 @@ export function AuthGate({
     onClearDeniedMessage?.();
     markFreshLoginPending();
     try {
-      const { user } = await signInWithGoogle();
-      clearLoginSessionMarker(user.uid);
+      const { user, redirected } = await signInWithGoogle();
+      if (redirected) {
+        return;
+      }
+      if (user) {
+        clearLoginSessionMarker(user.uid);
+      }
     } catch (error) {
       clearFreshLoginPending();
-      setUnauthorizedDomain(isUnauthorizedDomainError(error));
-      setErrorMsg(formatGoogleSignInError(error));
+      setUnauthorizedDomain(isUnauthorizedDomainAuthError(error));
+      setErrorMsg(formatFirebaseAuthError(error));
     } finally {
       setSigningIn(false);
     }
@@ -152,7 +148,7 @@ export function AuthGate({
               className="p-3.5 rounded-lg border border-red-200 bg-red-50 text-xs text-red-700 leading-relaxed space-y-2.5"
             >
               <p>{visibleError}</p>
-              {unauthorizedDomain && currentHost && (
+              {showUnauthorizedHelper && currentHost && (
                 <div className="pt-2 border-t border-red-200/80 flex flex-wrap items-center gap-2">
                   <code className="px-2 py-1 rounded bg-white border border-red-200 text-slate-800 font-mono text-[11px] select-all">
                     {currentHost}

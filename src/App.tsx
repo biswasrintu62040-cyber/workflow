@@ -8,7 +8,12 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { auth, testFirestoreConnection } from './firebase';
+import {
+  auth,
+  formatFirebaseAuthError,
+  resolveGoogleRedirectResult,
+  testFirestoreConnection,
+} from './firebase';
 import {
   createClientRecord,
   deleteClientRecord,
@@ -309,7 +314,18 @@ export default function App() {
   }, [chimeEnabled]);
 
   useEffect(() => {
+    let active = true;
     void testFirestoreConnection();
+
+    void resolveGoogleRedirectResult().then(({ user: redirectUser, error }) => {
+      if (!active) return;
+      if (redirectUser) {
+        clearLoginSessionMarker(redirectUser.uid);
+      } else if (error) {
+        setAuthDeniedMessage(formatFirebaseAuthError(error));
+      }
+    });
+
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setAuthReady(true);
@@ -337,7 +353,10 @@ export default function App() {
         setWorkspaceAccess('checking');
       }
     });
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {

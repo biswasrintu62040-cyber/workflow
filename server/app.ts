@@ -1,6 +1,6 @@
 import express, { type Express, type Request, type Response } from 'express';
-import { buildSmartestAgentSystemPrompt } from './companyRetrieval';
-import { requireFirebaseAuth } from './firebaseAuth';
+import { buildSmartestAgentSystemPrompt } from './companyRetrieval.ts';
+import { requireFirebaseAuth } from './firebaseAuth.ts';
 import {
   fetchConversationRecentMessages,
   fetchProjectInstructions,
@@ -10,29 +10,29 @@ import {
   fetchUserWorkspaceSnapshot,
   invalidateUserMemoryCache,
   invalidateUserWorkspaceCache,
-} from './firestoreRest';
+} from './firestoreRest.ts';
 import {
   geminiVoiceManager,
   runHttpVoiceTurn,
   transcribeAudioWithGemini,
-} from './geminiVoiceManager';
+} from './geminiVoiceManager.ts';
 import {
   googleSheetsStorage,
   type UserSheetsAuth,
-} from './googleSheetsStorage';
+} from './googleSheetsStorage.ts';
 import {
   generateGroqMemorySummary,
   generateGroqTitle,
   groqManager,
   streamGroqChat,
-} from './groqManager';
+} from './groqManager.ts';
 import {
   buildOptimizedChatContext,
   executeMemorySearchTool,
   extractKeywords,
   resolveStickyLanguage,
   updateIndexesAndMaybeSummarize,
-} from './memoryAndLanguage';
+} from './memoryAndLanguage.ts';
 
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
 

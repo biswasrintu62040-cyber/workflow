@@ -10,15 +10,15 @@ import type { WebSocket } from 'ws';
 import {
   buildSmartestAgentSystemPrompt,
   executeCompanyTool,
-} from './companyRetrieval';
-import { verifyFirebaseIdToken, type VerifiedUser } from './firebaseAuth';
+} from './companyRetrieval.ts';
+import { verifyFirebaseIdToken, type VerifiedUser } from './firebaseAuth.ts';
 import {
   fetchProjectInstructions,
   fetchUserAgentProfile,
   fetchUserWorkspaceSnapshot,
   verifyWorkspaceAccessBackend,
-} from './firestoreRest';
-import { transcribeWithGroqWhisper } from './groqManager';
+} from './firestoreRest.ts';
+import { transcribeWithGroqWhisper } from './groqManager.ts';
 
 interface GeminiVoiceSlot {
   id: string;

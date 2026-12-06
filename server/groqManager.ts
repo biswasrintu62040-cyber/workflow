@@ -2,8 +2,8 @@ import {
   GROQ_COMPANY_TOOLS,
   executeCompanyTool,
   type ToolExecutionOutput,
-} from './companyRetrieval';
-import type { UserWorkspaceSnapshot } from './firestoreRest';
+} from './companyRetrieval.ts';
+import type { UserWorkspaceSnapshot } from './firestoreRest.ts';
 
 const GROQ_CHAT_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';

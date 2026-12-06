@@ -3,7 +3,7 @@ import type {
   FirestoreCompanyIndexDoc,
   FirestoreWorkClientDoc,
   UserWorkspaceSnapshot,
-} from './firestoreRest';
+} from './firestoreRest.ts';
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;

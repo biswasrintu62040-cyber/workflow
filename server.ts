@@ -3,13 +3,13 @@ import http from 'node:http';
 import path from 'node:path';
 import express, { type Request, type Response } from 'express';
 import { WebSocketServer } from 'ws';
-import { createApiApp } from './server/app';
+import { createApiApp } from './server/app.ts';
 import {
   geminiVoiceManager,
   handleVoiceWebSocketConnection,
-} from './server/geminiVoiceManager';
-import { googleSheetsStorage } from './server/googleSheetsStorage';
-import { groqManager } from './server/groqManager';
+} from './server/geminiVoiceManager.ts';
+import { googleSheetsStorage } from './server/googleSheetsStorage.ts';
+import { groqManager } from './server/groqManager.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';

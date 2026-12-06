@@ -1,4 +1,4 @@
-import { getFirebaseAppletConfig } from './firebaseAuth';
+import { getFirebaseAppletConfig } from './firebaseAuth.ts';
 
 export interface FirestoreClientDoc {
   id: string;

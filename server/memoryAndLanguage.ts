@@ -3,16 +3,16 @@ import type {
   FirestoreAgentProjectDoc,
   FirestoreConversationIndexDoc,
   UserAgentMemorySnapshot,
-} from './firestoreRest';
+} from './firestoreRest.ts';
 import {
   upsertAgentMemoryDoc,
   upsertConversationIndexDoc,
-} from './firestoreRest';
+} from './firestoreRest.ts';
 import {
   googleSheetsStorage,
   type UserSheetsAuth,
-} from './googleSheetsStorage';
-import type { ToolExecutionOutput } from './companyRetrieval';
+} from './googleSheetsStorage.ts';
+import type { ToolExecutionOutput } from './companyRetrieval.ts';
 
 export type ChatTurnSimple = {
   role: 'user' | 'assistant';
